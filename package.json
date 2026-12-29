@@ -1,0 +1,7 @@
+{
+  "name": "statehopper",
+  "version": "1.0.0",
+  "description": "Online property trading board game for 2-6 players",
+  "private": true,
+  "scripts": { "start": "node local.js", "test": "node test.js" }
+}

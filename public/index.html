@@ -137,10 +137,10 @@ h3 { font-size: 14px; }
 /* Main Desktop Layout */
 #game {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr) 250px;
+  grid-template-columns: 215px minmax(0, 1fr) 235px;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 8px 12px;
-  padding: 8px 12px;
+  gap: 6px 10px;
+  padding: 6px 10px;
   height: 100vh;
   height: 100dvh;
   margin: 0 auto;
@@ -329,15 +329,14 @@ header.topbar {
 }
 #board {
   position: relative;
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
-  aspect-ratio: 1 / 1;
+  width: min(100cqw, calc(100cqh * 1.12));
+  height: min(100cqh, calc(100cqw / 1.12));
   background: var(--border-light);
   border: 2px solid var(--border-strong);
   border-radius: 4px;
   display: grid;
   gap: 1px;
-  grid-template: 1.7fr repeat(15, 1fr) 1.7fr / 1.7fr repeat(15, 1fr) 1.7fr;
+  grid-template: 1.7fr repeat(15, 1fr) 1.7fr / 2.25fr repeat(15, 1fr) 2.25fr;
   overflow: hidden;
 }
 
@@ -353,7 +352,7 @@ header.topbar {
   justify-content: center;
   text-align: center;
   gap: 2px;
-  font-size: clamp(9px, min(1.22cqw, 1.22cqh), 13px);
+  font-size: clamp(9px, min(1.18cqw, 1.18cqh), 12.5px);
   line-height: 1.08;
   font-weight: 500;
   min-width: 0;
@@ -364,25 +363,36 @@ header.topbar {
 .tile:hover:not(:disabled) { background: var(--bg-2); }
 .tile.top { flex-direction: column; justify-content: space-between; padding: 2px 1px 7px; }
 .tile.bottom { flex-direction: column-reverse; justify-content: space-between; padding: 7px 1px 2px; }
-.tile.left { flex-direction: row; justify-content: space-between; text-align: left; padding: 1px 7px 1px 4px; gap: 4px; }
-.tile.right { flex-direction: row-reverse; justify-content: space-between; text-align: right; padding: 1px 4px 1px 7px; gap: 4px; }
-.tile.corner { flex-direction: column; justify-content: center; gap: 3px; font-weight: 600; font-size: clamp(10px, min(1.35cqw, 1.35cqh), 14px); background: var(--bg); }
+.tile.left { flex-direction: row; justify-content: flex-start; text-align: left; padding: 2px 7px 2px 4px; gap: 5px; }
+.tile.right { flex-direction: row-reverse; justify-content: flex-start; text-align: right; padding: 2px 4px 2px 7px; gap: 5px; }
+.tile.corner { flex-direction: column; justify-content: center; gap: 3px; font-weight: 600; font-size: clamp(10px, min(1.3cqw, 1.3cqh), 14px); background: var(--bg); }
+
+.tile-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+.tile.left .tile-info { align-items: flex-start; }
+.tile.right .tile-info { align-items: flex-end; }
 
 .tile .nm { min-width: 0; overflow-wrap: break-word; font-weight: 600; }
-.tile.left .nm, .tile.right .nm { flex: 1; font-size: 0.88em; line-height: 1.03; }
-.tile.top .nm, .tile.bottom .nm { font-size: 0.88em; line-height: 1.05; }
-.tile .price { font-size: 0.9em; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+.tile.left .nm, .tile.right .nm { font-size: 0.9em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tile.top .nm, .tile.bottom .nm { font-size: 0.86em; line-height: 1.05; }
+.tile .price { font-size: 0.88em; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
 .tile small { font-size: 0.8em; color: var(--ink-2); white-space: nowrap; }
 .tile .ic { display: flex; align-items: center; justify-content: center; color: var(--ink); flex: none; }
 .tile .ic svg { width: 1.4em; height: 1.4em; }
-.tile.left .ic svg, .tile.right .ic svg { width: 1.2em; height: 1.2em; }
+.tile.left .ic svg, .tile.right .ic svg { width: 1.3em; height: 1.3em; }
 .tile.corner .ic svg { width: 2.1em; height: 2.1em; }
 .flag {
   width: 2em;
   height: 1.3em;
   border-radius: 2px;
   flex: none;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16);
   display: block;
 }
 
@@ -392,20 +402,21 @@ header.topbar {
 .tile.left.state { border-right: 5px solid var(--c); }
 .tile.right.state { border-left: 5px solid var(--c); }
 
-/* Ownership & Mortgage states (tinted with owner's player colour) */
+/* Ownership & Mortgage states (saturated tint with owner's player colour) */
 .tile.owned {
-  background: color-mix(in srgb, var(--o, #686868) 20%, #ffffff);
+  background: color-mix(in srgb, var(--o, #686868) 42%, #ffffff);
 }
+.tile.owned .price { color: var(--ink); font-weight: 600; }
 .tile.owned:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--o, #686868) 28%, #ffffff);
+  background: color-mix(in srgb, var(--o, #686868) 52%, #ffffff);
 }
 .tile.mort {
   background: repeating-linear-gradient(
     -45deg,
-    color-mix(in srgb, var(--o, #929292) 10%, #ffffff) 0 4px,
-    rgba(0, 0, 0, 0.05) 4px 8px
+    color-mix(in srgb, var(--o, #929292) 18%, #ffffff) 0 4px,
+    rgba(0, 0, 0, 0.06) 4px 8px
   );
-  opacity: 0.82;
+  opacity: 0.85;
 }
 .owner-dot {
   position: absolute;
@@ -1104,11 +1115,12 @@ function drawBoard() {
     const ic = t.code ? flag(t.code) : (ICON_SVG[t.type] ? `<span class="ic">${ICON_SVG[t.type]}</span>` : '');
     const ownerDot = o ? '<span class="owner-dot" aria-hidden="true"></span>' : '';
     const mortTag = o && o.mortgaged ? '<span class="mort-tag">MORT</span>' : '';
-    el.innerHTML = ic
-      + `<span class="nm">${esc(t.name)}</span>`
-      + (t.price ? `<span class="price">$${t.price}</span>` : '')
-      + (t.type === 'vacation' && S.pot ? `<small>$${S.pot}</small>` : '')
-      + ownerDot + mortTag;
+    const priceHtml = t.price ? `<span class="price">$${t.price}</span>` : '';
+    const potHtml = t.type === 'vacation' && S.pot ? `<small>$${S.pot}</small>` : '';
+    const bodyHtml = !corner && (edge === 'left' || edge === 'right')
+      ? `<span class="tile-info"><span class="nm">${esc(t.name)}</span>${priceHtml}${potHtml}</span>`
+      : `<span class="nm">${esc(t.name)}</span>${priceHtml}${potHtml}`;
+    el.innerHTML = ic + bodyHtml + ownerDot + mortTag;
     el.onclick = () => showTile(i);
     board.append(el);
   });

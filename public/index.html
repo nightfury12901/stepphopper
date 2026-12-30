@@ -680,6 +680,11 @@ header.topbar {
   font-size: 12px;
 }
 .trade-item:last-child { border-bottom: 0; padding-bottom: 0; }
+#trades { max-height: 190px; overflow-y: auto; }
+.trade-parties { display: flex; align-items: center; gap: 5px; font-weight: 600; margin-bottom: 3px; flex-wrap: wrap; }
+.trade-side { color: var(--ink-2); line-height: 1.35; }
+.trade-side b { color: var(--ink); font-weight: 500; }
+.trade-new-row { display: flex; gap: 4px; flex-wrap: wrap; }
 
 .set {
   display: flex;
@@ -769,12 +774,22 @@ tr.active-rent td { color: var(--ink); font-weight: 600; background: var(--bg-2)
     height: auto;
     padding: 8px 10px 16px;
   }
+  header.topbar { flex-wrap: wrap; gap: 8px; }
+  #players {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    -webkit-overflow-scrolling: touch;
+  }
   #boardwrap {
     grid-column: 1;
     grid-row: 2;
     container-type: normal;
     width: 100%;
     overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    border-radius: 4px;
   }
   #board {
     width: min(100%, 720px);
@@ -789,25 +804,43 @@ tr.active-rent td { color: var(--ink); font-weight: 600; background: var(--bg-2)
     align-items: stretch;
     text-align: center;
     position: sticky;
-    bottom: 8px;
+    bottom: 0;
     z-index: 15;
     box-shadow: var(--shadow-md);
+    padding: 8px 12px max(10px, env(safe-area-inset-bottom));
   }
   .act-btns { justify-content: center; }
+  .act-btns button.primary { min-height: 44px; flex: 1; max-width: 240px; }
   #mobile-tabs {
     display: flex;
     gap: 6px;
     grid-column: 1;
     grid-row: 4;
   }
-  #mobile-tabs button { flex: 1; }
+  #mobile-tabs button { flex: 1; min-height: 40px; }
   #mobile-tabs button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   #left-col, #right-col {
     grid-column: 1;
     grid-row: 5;
-    height: 320px;
+    height: 340px;
   }
   #left-col.mob-hide, #right-col.mob-hide { display: none; }
+}
+
+@media (max-width: 640px) {
+  dialog {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 14px 14px 0 0;
+    max-height: 85dvh;
+    overflow-y: auto;
+    border-bottom: 0;
+  }
+  .cols { grid-template-columns: 1fr; }
+  button { min-height: 36px; }
+  button.sm { min-height: 30px; }
+  .pl { padding: 4px 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -886,7 +919,10 @@ tr.active-rent td { color: var(--ink); font-weight: 600; background: var(--bg-2)
       <div id="settings"></div>
     </div>
     <div class="panel playonly" id="tradecard">
-      <div class="panel-head" style="padding:0 0 8px;margin-bottom:6px"><span>Trade offers</span></div>
+      <div class="panel-head" style="padding:0 0 8px;margin-bottom:6px">
+        <span>Trades</span>
+        <div id="trade-new-btns" class="trade-new-row"></div>
+      </div>
       <div id="trades"></div>
     </div>
     <div class="panel prop-panel playonly">
@@ -1405,19 +1441,39 @@ function render() {
   }).join('');
 
   drawBoard();
+  follow();
 
-  $('#trades').innerHTML = S.trades.filter(t => t.from === me || t.to === me).map(t => {
-    const inbound = t.to === me;
-    return `<div class="trade-item">
-      <div><b>${esc(player(inbound ? t.from : t.to).name)}</b> ${inbound ? 'offers' : 'offered'}: ${esc(names(t.give))}</div>
-      <div class="dim">For: ${esc(names(t.want))}</div>
-      <div class="row" style="justify-content:flex-start;margin-top:6px">
-        ${inbound ? `<button class="primary sm" data-answer="accept" data-id="${t.id}">Accept</button>` : ''}
-        <button class="sm" data-answer="decline" data-id="${t.id}">${inbound ? 'Decline' : 'Withdraw'}</button>
-      </div>
-    </div>`;
-  }).join('');
-  $('#tradecard').hidden = !$('#trades').innerHTML;
+  const myTrades = S.trades.filter(t => t.from === me || t.to === me);
+  const inboundCount = myTrades.filter(t => t.to === me).length;
+  $('#mob-props').textContent = inboundCount ? `Properties · ${inboundCount} trade${inboundCount > 1 ? 's' : ''}` : 'Properties';
+
+  const opponents = S.players.filter(p => p.id !== me && !p.bankrupt);
+  $('#trade-new-btns').innerHTML = !player(me).bankrupt && S.status === 'playing'
+    ? opponents.map(p => `<button class="sm" data-trade="${p.id}" title="Offer trade to ${esc(p.name)}"><span class="pl-dot" style="--o:${p.color};width:7px;height:7px"></span>${esc(p.name)}</button>`).join('')
+    : '';
+
+  $('#trades').innerHTML = S.trades.length
+    ? S.trades.map(t => {
+        const from = player(t.from), to = player(t.to);
+        const inbound = t.to === me, outbound = t.from === me;
+        const btns = inbound
+          ? `<button class="primary sm" data-answer="accept" data-id="${t.id}">Accept</button><button class="sm" data-answer="decline" data-id="${t.id}">Decline</button>`
+          : outbound
+            ? `<button class="sm" data-answer="decline" data-id="${t.id}">Withdraw</button>`
+            : '<span class="status-tag">Pending</span>';
+        return `<div class="trade-item">
+          <div class="trade-parties">
+            <span class="pl-dot" style="--o:${from.color};width:7px;height:7px"></span><span>${esc(from.name)}</span>
+            <span class="dim">→</span>
+            <span class="pl-dot" style="--o:${to.color};width:7px;height:7px"></span><span>${esc(to.name)}</span>
+          </div>
+          <div class="trade-side">Gives: <b>${esc(names(t.give))}</b></div>
+          <div class="trade-side">Wants: <b>${esc(names(t.want))}</b></div>
+          <div class="row" style="justify-content:flex-start;margin-top:6px">${btns}</div>
+        </div>`;
+      }).join('')
+    : '<div class="dim" style="padding:4px 0">No active trades.</div>';
+  $('#tradecard').hidden = lobbying;
 
   $('#mine').innerHTML = propertyList();
 
@@ -1603,11 +1659,24 @@ function floatCash(id, delta) {
   ).onfinish = () => pill.remove();
 }
 
+let followed = '';
+function follow() {
+  if (S.status !== 'playing' || !narrow.matches) return;
+  const p = player(S.turn);
+  if (!p) return;
+  const key = S.turn + ':' + p.pos;
+  if (key === followed) return;
+  followed = key;
+  const wrap = $('#boardwrap'), tile = $('#board').querySelectorAll('.tile')[p.pos];
+  if (tile) wrap.scrollTo({ left: Math.max(0, tile.offsetLeft - wrap.clientWidth / 2 + tile.offsetWidth / 2), behavior: calm ? 'auto' : 'smooth' });
+}
+
 let lastSnap = null, lastRoom = '', diceTimer = null;
 function react(a, b) {
+  const who = id => b.players.find(p => p.id === id);
   if (b.status === 'over' && a.status !== 'over') {
     SFX.win();
-    toast(`${b.players.find(p => p.id === b.winner).name} wins!`);
+    toast(`${who(b.winner).name} wins!`);
     return;
   }
   for (const p of b.players) {
@@ -1619,6 +1688,31 @@ function react(a, b) {
   for (const [i, o] of Object.entries(b.props)) {
     if (a.props[i]?.owner !== o.owner) SFX.buy();
     else if (o.houses > (a.props[i]?.houses || 0)) SFX.build();
+  }
+  // Trade notifications (new offers, accepted, declined, withdrawn)
+  for (const t of b.trades) {
+    if (!a.trades.some(x => x.id === t.id)) {
+      if (t.to === me) {
+        toast(`Trade offer from ${who(t.from).name}`);
+        SFX.turn();
+        navigator.vibrate?.(60);
+      } else if (t.from !== me) {
+        toast(`${who(t.from).name} offered ${who(t.to).name} a trade`);
+      }
+    }
+  }
+  for (const t of a.trades) {
+    if (!b.trades.some(x => x.id === t.id)) {
+      const from = who(t.from)?.name || 'Player';
+      const to = who(t.to)?.name || 'Player';
+      const acceptedMsg = `${to} accepted ${from}'s trade.`;
+      if (b.log.includes(acceptedMsg)) {
+        toast(acceptedMsg);
+        SFX.buy();
+      } else if (t.from === me || t.to === me) {
+        toast(`Trade between ${from} and ${to} was closed`);
+      }
+    }
   }
   if (b.status === 'playing' && b.turn === me && (a.turn !== me || a.status !== 'playing')) {
     SFX.turn();

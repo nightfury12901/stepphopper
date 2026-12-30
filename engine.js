@@ -55,7 +55,7 @@ function buildBoard() {
 }
 const BOARD = buildBoard();
 
-const START_CASH = 2000, SALARY = 300, FINE = 100, MAX_PLAYERS = 6;
+const START_CASH = 2000, SALARY = 500, LAND_START = 600, FINE = 100, MAX_PLAYERS = 6;
 const TOKENS = ['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316','#06b6d4','#ec4899'];
 // the host can change these in the lobby
 const DEFAULTS = {maxPlayers:6, startCash:2000, doubleRent:true, vacationCash:true,
@@ -63,9 +63,9 @@ const DEFAULTS = {maxPlayers:6, startCash:2000, doubleRent:true, vacationCash:tr
 const CHOICES = {maxPlayers:[2,3,4,5,6], startCash:[1000,1500,2000,2500,3000]};
 
 const CARDS = [
-  {text:'Your startup found an investor. Collect $200.', money:200},
-  {text:'A forgotten savings account turns up. Collect $100.', money:100},
-  {text:'You win a street food contest. Collect $50.', money:50},
+  {text:'Your startup found an investor. Collect $400.', money:400},
+  {text:'A forgotten savings account turns up. Collect $300.', money:300},
+  {text:'You win a street food contest. Collect $200.', money:200},
   {text:'Phone slipped into a fountain. Pay $60.', money:-60},
   {text:'Excess baggage charges. Pay $100.', money:-100},
   {text:'Surprise audit. Pay $150.', money:-150},
@@ -121,7 +121,11 @@ class Game {
     const from = p.pos;
     p.pos = (from + steps + BOARD.length) % BOARD.length;
     if (steps > 0 && from + steps >= BOARD.length) {
-      p.cash += SALARY; this.say(`${p.name} passed Start: +$${SALARY}.`);
+      if (p.pos === 0) {
+        p.cash += LAND_START; this.say(`${p.name} landed on Start: +$${LAND_START}.`);
+      } else {
+        p.cash += SALARY; this.say(`${p.name} passed Start: +$${SALARY}.`);
+      }
     }
   }
   arrest(p) {
